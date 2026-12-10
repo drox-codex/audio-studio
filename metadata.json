@@ -1,0 +1,6 @@
+{
+  "name": "Audio Studio",
+  "description": "Professional local music player and real-time audio editor powered by Signalsmith Stretch, Oboe, and MediaCodec.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

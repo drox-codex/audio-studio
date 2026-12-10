@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Audio Studio</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_folders">Folders</string>
+    <string name="search_hint">Search songs, artists, albums…</string>
+    <string name="permission_title">Access Device Audio</string>
+    <string name="permission_body">Audio Studio scans your device music library to browse Songs, Albums, Artists, and Folders, or you can open any audio file directly.</string>
+    <string name="grant_permission">Scan Device Music</string>
+    <string name="open_audio_file">Open Audio File</string>
+    <string name="empty_library_title">No audio tracks found</string>
+    <string name="empty_library_subtitle">Add music to your device or open an audio file from storage to play and edit it in Audio Studio.</string>
+    <string name="cd_app_logo">Audio Studio logo</string>
+    <string name="cd_search">Search library</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_shuffle">Toggle shuffle</string>
+    <string name="cd_repeat">Cycle repeat mode</string>
+    <string name="cd_collapse_editor">Collapse audio editor</string>
+    <string name="cd_expand_editor">Expand audio editor</string>
+    <string name="cd_album_art">Album artwork</string>
+    <string name="action_trim">Trim</string>
+    <string name="action_fade">Fade</string>
+    <string name="action_ab_loop">A-B Loop</string>
+    <string name="action_export">Export</string>
+</resources>
