@@ -16,11 +16,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
+        id: setup_java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -38,8 +39,15 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Ensure JAVA_HOME and PATH point to JDK 21
+        run: |
+          echo "JAVA_HOME=${{ steps.setup_java.outputs.path }}" >> "$GITHUB_ENV"
+          echo "${{ steps.setup_java.outputs.path }}/bin" >> "$GITHUB_PATH"
+
       - name: Run unit and Robolectric tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: |
+          java -version
+          ./gradlew :app:testDebugUnitTest
 
       - name: Check signing secrets availability
         id: check_signing
