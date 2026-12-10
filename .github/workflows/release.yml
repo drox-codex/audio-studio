@@ -82,6 +82,17 @@ jobs:
         if: always()
         run: rm -f "${{ github.workspace }}/my-upload-key.jks"
 
+      - name: Restore debug keystore
+        if: steps.check_signing.outputs.has_signing != 'true'
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
       - name: Build Debug APK (fallback when release secrets are not set)
         if: steps.check_signing.outputs.has_signing != 'true'
         run: ./gradlew :app:assembleDebug
