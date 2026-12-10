@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,26 +25,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,6 +63,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -87,9 +87,13 @@ import com.example.model.ExportFormat
 import com.example.model.ExportState
 import com.example.model.RepeatMode
 import com.example.ui.AudioStudioUiState
+import com.example.ui.theme.EditorIconBox
+import com.example.ui.theme.EditorMidnightBg
+import com.example.ui.theme.EditorPillBorder
+import com.example.ui.theme.EditorPillSurface
 import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.ElectricBlueBright
 import com.example.ui.theme.ElectricBlueMuted
-import com.example.ui.theme.StudioBackground
 import com.example.ui.theme.StudioCard
 import com.example.ui.theme.StudioCardBorder
 import com.example.ui.theme.StudioDanger
@@ -97,10 +101,15 @@ import com.example.ui.theme.StudioSuccess
 import com.example.ui.theme.StudioSurfaceElevated
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class EditorSubSheet {
     NONE, EQUALIZER, TRIM_CUT, FADE, EXPORT
+}
+
+private enum class HeroSliderMode {
+    RATE, PITCH, VOLUME
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,6 +146,7 @@ fun ExpandedAudioEditorSheet(
     val track = uiState.currentTrack ?: return
     val settings = uiState.editorSettings
     var activeSubSheet by remember { mutableStateOf(EditorSubSheet.NONE) }
+    var sliderMode by remember { mutableStateOf(HeroSliderMode.RATE) }
 
     BackHandler {
         if (activeSubSheet != EditorSubSheet.NONE) {
@@ -147,7 +157,7 @@ fun ExpandedAudioEditorSheet(
     }
 
     Surface(
-        color = StudioSurfaceElevated,
+        color = EditorMidnightBg,
         modifier = modifier
             .fillMaxSize()
             .testTag("expanded_audio_editor")
@@ -158,38 +168,42 @@ fun ExpandedAudioEditorSheet(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Drag handle
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(StudioCardBorder)
-                )
-            }
-
-            // 1. Track Info Header
+            // 1. Top Track Info Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TrackArtwork(artUri = track.albumArtUri, size = 56.dp, cornerRadius = 12.dp)
+                if (track.albumArtUri != null) {
+                    TrackArtwork(artUri = track.albumArtUri, size = 48.dp, cornerRadius = 14.dp)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(EditorIconBox)
+                            .border(1.dp, EditorPillBorder, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = stringResource(R.string.cd_album_art),
+                            tint = ElectricBlueBright,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -211,7 +225,7 @@ fun ExpandedAudioEditorSheet(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Undo,
                             contentDescription = "Undo edit",
-                            tint = ElectricBlue
+                            tint = ElectricBlueBright
                         )
                     }
                 }
@@ -221,9 +235,9 @@ fun ExpandedAudioEditorSheet(
                     modifier = Modifier.testTag("reset_effects_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.RestartAlt,
+                        imageVector = Icons.Default.Sync,
                         contentDescription = "Reset studio effects",
-                        tint = TextSecondary
+                        tint = TextPrimary
                     )
                 }
 
@@ -241,36 +255,285 @@ fun ExpandedAudioEditorSheet(
 
             if (uiState.isLoadingTrack) {
                 LinearProgressIndicator(
-                    color = ElectricBlue,
-                    trackColor = StudioCard,
+                    color = ElectricBlueBright,
+                    trackColor = EditorPillSurface,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            // 2. Playback Progress Bar
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val dur = uiState.durationMs.coerceAtLeast(1L)
-                val pos = uiState.currentPositionMs.coerceIn(0L, dur)
-                Slider(
-                    value = pos.toFloat() / dur.toFloat(),
-                    onValueChange = { ratio -> onSeekMs((ratio * dur).toLong()) },
-                    colors = SliderDefaults.colors(
-                        thumbColor = TextPrimary,
-                        activeTrackColor = ElectricBlue,
-                        inactiveTrackColor = StudioCardBorder
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("editor_progress_slider")
-                )
+            // 2. Hero Rate / Pitch / Volume Control Section (matching screenshot)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val activeLabel = when (sliderMode) {
+                    HeroSliderMode.RATE -> if (settings.varispeed) "Varispeed" else "Rate"
+                    HeroSliderMode.PITCH -> "Pitch"
+                    HeroSliderMode.VOLUME -> "Volume"
+                }
+                val activeValueText = when (sliderMode) {
+                    HeroSliderMode.RATE -> "${(settings.speed * 100f).roundToInt()}%"
+                    HeroSliderMode.PITCH -> {
+                        val sign = if (settings.pitchSemitones > 0.05f) "+" else ""
+                        "$sign%.1f st".format(settings.pitchSemitones)
+                    }
+                    HeroSliderMode.VOLUME -> "${(settings.volume * 100f).roundToInt()}%"
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = activeLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+
+                    Text(
+                        text = activeValueText,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ElectricBlueBright
+                    )
+
+                    IconButton(
+                        onClick = {
+                            when (sliderMode) {
+                                HeroSliderMode.RATE -> onSpeedChange(1.0f)
+                                HeroSliderMode.PITCH -> onPitchChange(0.0f)
+                                HeroSliderMode.VOLUME -> onVolumeChange(1.0f)
+                            }
+                        },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("hero_reset_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Replay,
+                            contentDescription = "Reset $activeLabel",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                when (sliderMode) {
+                    HeroSliderMode.RATE -> {
+                        Slider(
+                            value = settings.speed,
+                            onValueChange = { raw ->
+                                val stepped = (raw * 20f).roundToInt() / 20f
+                                onSpeedChange(stepped)
+                            },
+                            valueRange = 0.25f..4.0f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = ElectricBlueBright,
+                                activeTrackColor = ElectricBlue,
+                                inactiveTrackColor = EditorPillBorder
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("speed_slider")
+                        )
+                    }
+
+                    HeroSliderMode.PITCH -> {
+                        Slider(
+                            value = settings.pitchSemitones,
+                            onValueChange = { raw ->
+                                val stepped = (raw * 2f).roundToInt() / 2f
+                                onPitchChange(stepped)
+                            },
+                            valueRange = -12.0f..12.0f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = ElectricBlueBright,
+                                activeTrackColor = ElectricBlue,
+                                inactiveTrackColor = EditorPillBorder
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pitch_slider")
+                        )
+                    }
+
+                    HeroSliderMode.VOLUME -> {
+                        Slider(
+                            value = settings.volume,
+                            onValueChange = onVolumeChange,
+                            valueRange = 0f..1.5f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = ElectricBlueBright,
+                                activeTrackColor = ElectricBlue,
+                                inactiveTrackColor = EditorPillBorder
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("volume_slider")
+                        )
+                    }
+                }
+
+                // Compact DSP Mode & Toggle Strip (keeps Speed, Pitch, Varispeed, Volume, Reverse accessible)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HeroModeChip(
+                        label = "Rate ${(settings.speed * 100f).roundToInt()}%",
+                        selected = sliderMode == HeroSliderMode.RATE,
+                        onClick = { sliderMode = HeroSliderMode.RATE },
+                        modifier = Modifier.testTag("speed_value_label")
+                    )
+                    val pitchSign = if (settings.pitchSemitones > 0.05f) "+" else ""
+                    HeroModeChip(
+                        label = "Pitch $pitchSign%.1fst".format(settings.pitchSemitones),
+                        selected = sliderMode == HeroSliderMode.PITCH,
+                        onClick = { sliderMode = HeroSliderMode.PITCH },
+                        modifier = Modifier.testTag("pitch_value_label")
+                    )
+                    HeroModeChip(
+                        label = "Vol ${(settings.volume * 100f).roundToInt()}%",
+                        selected = sliderMode == HeroSliderMode.VOLUME,
+                        onClick = { sliderMode = HeroSliderMode.VOLUME },
+                        modifier = Modifier.testTag("volume_mode_chip")
+                    )
+                    HeroModeChip(
+                        label = "Varispeed",
+                        selected = settings.varispeed,
+                        onClick = onToggleVarispeed,
+                        modifier = Modifier.testTag("varispeed_toggle")
+                    )
+                    HeroModeChip(
+                        label = "Reverse",
+                        selected = settings.reversed,
+                        onClick = onToggleReversed,
+                        modifier = Modifier.testTag("reverse_toggle")
+                    )
+                }
+            }
+
+            // 3. Loop Pill Bar (Loop  [A]  [B]  X)
+            val dur = uiState.durationMs.coerceAtLeast(1L)
+            val hasCustomSelection = settings.selectionStartMs > 150L || (dur - settings.selectionEndMs) > 150L
+            Surface(
+                color = EditorPillSurface,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .border(
+                        width = 1.dp,
+                        color = if (settings.abLoopEnabled) ElectricBlue else EditorPillBorder,
+                        shape = RoundedCornerShape(18.dp)
+                    )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "Loop",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary
+                        )
+                        if (settings.abLoopEnabled || hasCustomSelection) {
+                            Text(
+                                text = "${formatTimeMs(settings.selectionStartMs)}–${formatTimeMs(settings.selectionEndMs)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ElectricBlueBright
+                            )
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LoopMarkerButton(
+                            label = "A",
+                            active = settings.selectionStartMs > 150L || settings.abLoopEnabled,
+                            onClick = {
+                                val pos = uiState.currentPositionMs.coerceIn(0L, (dur - 300L).coerceAtLeast(0L))
+                                val end = settings.selectionEndMs.coerceAtLeast(pos + 300L).coerceAtMost(dur)
+                                onSelectionChange(pos, end)
+                            },
+                            modifier = Modifier.testTag("loop_marker_a")
+                        )
+                        LoopMarkerButton(
+                            label = "B",
+                            active = (dur - settings.selectionEndMs) > 150L || settings.abLoopEnabled,
+                            onClick = {
+                                val start = settings.selectionStartMs.coerceIn(0L, (dur - 300L).coerceAtLeast(0L))
+                                val pos = uiState.currentPositionMs.coerceIn(start + 300L, dur)
+                                onSelectionChange(start, pos)
+                                if (!settings.abLoopEnabled) onToggleAbLoop()
+                            },
+                            modifier = Modifier.testTag("loop_marker_b")
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            if (settings.abLoopEnabled) onToggleAbLoop()
+                            onSelectionChange(0L, dur)
+                        },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("loop_clear_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Clear A-B Loop",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // 4. Tall Prominent Waveform with Zoom Toggle
+            InteractiveWaveform(
+                peaks = uiState.waveformPeaks,
+                durationMs = uiState.durationMs,
+                currentPositionMs = uiState.currentPositionMs,
+                selectionStartMs = settings.selectionStartMs,
+                selectionEndMs = settings.selectionEndMs,
+                abLoopEnabled = settings.abLoopEnabled,
+                onSeekMs = onSeekMs,
+                onSelectionChange = onSelectionChange
+            )
+
+            // 5. Playback Progress Scrubber
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val pos = uiState.currentPositionMs.coerceIn(0L, dur)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         text = formatTimeMs(pos),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
+                    )
+                    Slider(
+                        value = pos.toFloat() / dur.toFloat(),
+                        onValueChange = { ratio -> onSeekMs((ratio * dur).toLong()) },
+                        colors = SliderDefaults.colors(
+                            thumbColor = ElectricBlueBright,
+                            activeTrackColor = ElectricBlue,
+                            inactiveTrackColor = EditorPillBorder
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("editor_progress_slider")
                     )
                     Text(
                         text = formatTimeMs(dur),
@@ -280,7 +543,7 @@ fun ExpandedAudioEditorSheet(
                 }
             }
 
-            // 3. Music Transport Controls
+            // 6. Transport Controls Row (7 controls with prominent blue Play/Pause circle)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -297,7 +560,7 @@ fun ExpandedAudioEditorSheet(
                             Icons.Default.Repeat
                         },
                         contentDescription = stringResource(R.string.cd_repeat),
-                        tint = if (uiState.repeatMode != RepeatMode.OFF) ElectricBlue else TextSecondary
+                        tint = if (uiState.repeatMode != RepeatMode.OFF) ElectricBlueBright else TextPrimary
                     )
                 }
 
@@ -309,7 +572,7 @@ fun ExpandedAudioEditorSheet(
                         imageVector = Icons.Default.SkipPrevious,
                         contentDescription = stringResource(R.string.cd_previous),
                         tint = TextPrimary,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -320,13 +583,15 @@ fun ExpandedAudioEditorSheet(
                     Icon(
                         imageVector = Icons.Default.FastRewind,
                         contentDescription = "Rewind 10 seconds",
-                        tint = TextSecondary
+                        tint = TextPrimary,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(66.dp)
+                        .shadow(14.dp, CircleShape, ambientColor = ElectricBlue, spotColor = ElectricBlue)
                         .clip(CircleShape)
                         .background(ElectricBlue)
                         .clickable(onClick = onTogglePlayPause)
@@ -348,7 +613,8 @@ fun ExpandedAudioEditorSheet(
                     Icon(
                         imageVector = Icons.Default.FastForward,
                         contentDescription = "Forward 10 seconds",
-                        tint = TextSecondary
+                        tint = TextPrimary,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
 
@@ -360,7 +626,7 @@ fun ExpandedAudioEditorSheet(
                         imageVector = Icons.Default.SkipNext,
                         contentDescription = stringResource(R.string.cd_next),
                         tint = TextPrimary,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -371,311 +637,78 @@ fun ExpandedAudioEditorSheet(
                     Icon(
                         imageVector = Icons.Default.Shuffle,
                         contentDescription = stringResource(R.string.cd_shuffle),
-                        tint = if (uiState.shuffleEnabled) ElectricBlue else TextSecondary
+                        tint = if (uiState.shuffleEnabled) ElectricBlueBright else TextPrimary
                     )
                 }
             }
 
-            // 4. Interactive Waveform with A/B Handles
-            InteractiveWaveform(
-                peaks = uiState.waveformPeaks,
-                durationMs = uiState.durationMs,
-                currentPositionMs = uiState.currentPositionMs,
-                selectionStartMs = settings.selectionStartMs,
-                selectionEndMs = settings.selectionEndMs,
-                abLoopEnabled = settings.abLoopEnabled,
-                onSeekMs = onSeekMs,
-                onSelectionChange = onSelectionChange
-            )
+            Spacer(modifier = Modifier.height(2.dp))
 
-            // 5. Speed, Pitch & Equalizer Cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Speed Card (0.25x - 4.00x)
-                Surface(
-                    color = StudioCard,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .border(1.dp, StudioCardBorder, RoundedCornerShape(16.dp))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Speed,
-                                contentDescription = null,
-                                tint = ElectricBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Speed",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
-                            )
-                        }
-                        Text(
-                            text = "%.2fx".format(settings.speed),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            modifier = Modifier
-                                .clickable { onSpeedChange(1.0f) }
-                                .testTag("speed_value_label")
-                        )
-                        Slider(
-                            value = settings.speed,
-                            onValueChange = { raw ->
-                                val stepped = (raw * 20f).roundToInt() / 20f
-                                onSpeedChange(stepped)
-                            },
-                            valueRange = 0.25f..4.0f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = TextPrimary,
-                                activeTrackColor = ElectricBlue,
-                                inactiveTrackColor = StudioCardBorder
-                            ),
-                            modifier = Modifier
-                                .height(28.dp)
-                                .testTag("speed_slider")
-                        )
-                    }
-                }
-
-                // Pitch Card (-12..+12 st)
-                Surface(
-                    color = StudioCard,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .border(
-                            1.dp,
-                            if (settings.varispeed) ElectricBlue.copy(alpha = 0.6f) else StudioCardBorder,
-                            RoundedCornerShape(16.dp)
-                        )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = ElectricBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = if (settings.varispeed) "Varispeed" else "Pitch",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
-                            )
-                        }
-                        val sign = if (settings.pitchSemitones > 0.05f) "+" else ""
-                        Text(
-                            text = "$sign%.1f st".format(settings.pitchSemitones),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            modifier = Modifier
-                                .clickable { onPitchChange(0f) }
-                                .testTag("pitch_value_label")
-                        )
-                        Slider(
-                            value = settings.pitchSemitones,
-                            onValueChange = { raw ->
-                                val stepped = (raw * 2f).roundToInt() / 2f
-                                onPitchChange(stepped)
-                            },
-                            valueRange = -12.0f..12.0f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = TextPrimary,
-                                activeTrackColor = ElectricBlue,
-                                inactiveTrackColor = StudioCardBorder
-                            ),
-                            modifier = Modifier
-                                .height(28.dp)
-                                .testTag("pitch_slider")
-                        )
-                    }
-                }
-
-                // Equalizer Card
-                Surface(
-                    color = StudioCard,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .height(104.dp)
-                        .border(
-                            1.dp,
-                            if (settings.eqBandsDb.any { kotlin.math.abs(it) > 0.1f }) ElectricBlue else StudioCardBorder,
-                            RoundedCornerShape(16.dp)
-                        )
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { activeSubSheet = EditorSubSheet.EQUALIZER }
-                        .testTag("equalizer_card")
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = TextPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "EQ",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TextPrimary
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = settings.eqPresetName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = TextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Varispeed, Reverse, Volume compact studio strip
+            // 7. Floating Bottom 5-Action Pill Dock (Trim | Fade | A-B Loop | EQ | Export)
+            val eqActive = settings.eqBandsDb.any { abs(it) > 0.1f }
+            val fadeActive = settings.fadeInSec > 0.05f || settings.fadeOutSec > 0.05f
             Surface(
-                color = StudioCard,
-                shape = RoundedCornerShape(14.dp),
+                color = EditorPillSurface,
+                shape = RoundedCornerShape(22.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, StudioCardBorder, RoundedCornerShape(14.dp))
+                    .height(70.dp)
+                    .border(1.dp, EditorPillBorder, RoundedCornerShape(22.dp))
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StudioMiniToggle(
-                        label = "Varispeed",
-                        icon = Icons.Default.Link,
-                        active = settings.varispeed,
-                        onClick = onToggleVarispeed,
-                        modifier = Modifier.testTag("varispeed_toggle")
+                    DockActionItem(
+                        label = stringResource(R.string.action_trim),
+                        icon = Icons.Default.ContentCut,
+                        active = false,
+                        onClick = { activeSubSheet = EditorSubSheet.TRIM_CUT },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("action_trim")
                     )
-
-                    StudioMiniToggle(
-                        label = "Reverse",
-                        icon = Icons.Default.Replay,
-                        active = settings.reversed,
-                        onClick = onToggleReversed,
-                        modifier = Modifier.testTag("reverse_toggle")
+                    VerticalDivider(modifier = Modifier.fillMaxHeight(0.55f), color = EditorPillBorder)
+                    DockActionItem(
+                        label = stringResource(R.string.action_fade),
+                        icon = Icons.Default.GraphicEq,
+                        active = fadeActive,
+                        onClick = { activeSubSheet = EditorSubSheet.FADE },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("action_fade")
                     )
-
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Volume",
-                            tint = ElectricBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Slider(
-                            value = settings.volume,
-                            onValueChange = onVolumeChange,
-                            valueRange = 0f..1.5f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = TextPrimary,
-                                activeTrackColor = ElectricBlue,
-                                inactiveTrackColor = StudioCardBorder
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(28.dp)
-                                .testTag("volume_slider")
-                        )
-                        Text(
-                            text = "${(settings.volume * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
-                        )
-                    }
+                    VerticalDivider(modifier = Modifier.fillMaxHeight(0.55f), color = EditorPillBorder)
+                    DockActionItem(
+                        label = stringResource(R.string.action_ab_loop),
+                        icon = Icons.Default.Repeat,
+                        active = settings.abLoopEnabled,
+                        onClick = onToggleAbLoop,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("action_ab_loop")
+                    )
+                    VerticalDivider(modifier = Modifier.fillMaxHeight(0.55f), color = EditorPillBorder)
+                    DockActionItem(
+                        label = "EQ",
+                        icon = Icons.Default.Tune,
+                        active = eqActive,
+                        onClick = { activeSubSheet = EditorSubSheet.EQUALIZER },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("equalizer_card")
+                    )
+                    VerticalDivider(modifier = Modifier.fillMaxHeight(0.55f), color = EditorPillBorder)
+                    DockActionItem(
+                        label = stringResource(R.string.action_export),
+                        icon = Icons.Default.IosShare,
+                        active = false,
+                        onClick = { activeSubSheet = EditorSubSheet.EXPORT },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("action_export")
+                    )
                 }
-            }
-
-            // 6. Bottom Action Buttons: Trim, Fade, A-B Loop, Export
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                EditorBottomAction(
-                    label = stringResource(R.string.action_trim),
-                    icon = Icons.Default.ContentCut,
-                    active = false,
-                    onClick = { activeSubSheet = EditorSubSheet.TRIM_CUT },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("action_trim")
-                )
-                EditorBottomAction(
-                    label = stringResource(R.string.action_fade),
-                    icon = Icons.Default.GraphicEq,
-                    active = settings.fadeInSec > 0.05f || settings.fadeOutSec > 0.05f,
-                    onClick = { activeSubSheet = EditorSubSheet.FADE },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("action_fade")
-                )
-                EditorBottomAction(
-                    label = stringResource(R.string.action_ab_loop),
-                    icon = Icons.Default.Repeat,
-                    active = settings.abLoopEnabled,
-                    onClick = onToggleAbLoop,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("action_ab_loop")
-                )
-                EditorBottomAction(
-                    label = stringResource(R.string.action_export),
-                    icon = Icons.Default.IosShare,
-                    active = false,
-                    onClick = { activeSubSheet = EditorSubSheet.EXPORT },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("action_export")
-                )
             }
         }
     }
@@ -757,40 +790,63 @@ fun ExpandedAudioEditorSheet(
 }
 
 @Composable
-private fun StudioMiniToggle(
+private fun HeroModeChip(
     label: String,
-    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = if (selected) ElectricBlueMuted else EditorPillSurface,
+        shape = RoundedCornerShape(50),
+        modifier = modifier
+            .height(32.dp)
+            .border(
+                width = 1.dp,
+                color = if (selected) ElectricBlueBright else EditorPillBorder,
+                shape = RoundedCornerShape(50)
+            )
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) TextPrimary else TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoopMarkerButton(
+    label: String,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = if (active) ElectricBlueMuted else StudioBackground,
+        color = if (active) ElectricBlueMuted else EditorIconBox,
         shape = RoundedCornerShape(10.dp),
         modifier = modifier
-            .height(36.dp)
+            .width(48.dp)
+            .height(32.dp)
             .border(
-                1.dp,
-                if (active) ElectricBlue else StudioCardBorder,
-                RoundedCornerShape(10.dp)
+                width = 1.dp,
+                color = if (active) ElectricBlueBright else EditorPillBorder,
+                shape = RoundedCornerShape(10.dp)
             )
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (active) ElectricBlue else TextSecondary,
-                modifier = Modifier.size(15.dp)
-            )
+        Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.titleSmall,
                 color = if (active) TextPrimary else TextSecondary
             )
         }
@@ -798,43 +854,34 @@ private fun StudioMiniToggle(
 }
 
 @Composable
-private fun EditorBottomAction(
+private fun DockActionItem(
     label: String,
     icon: ImageVector,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (active) ElectricBlueMuted else StudioCard
-    val border = if (active) ElectricBlue else StudioCardBorder
-
-    Surface(
-        color = bg,
-        shape = RoundedCornerShape(14.dp),
+    Box(
         modifier = modifier
-            .height(66.dp)
-            .border(1.dp, border, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
+            .fillMaxHeight()
             .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (active) ElectricBlue else TextPrimary,
+                tint = if (active) ElectricBlueBright else TextPrimary,
                 modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (active) ElectricBlue else TextSecondary,
+                color = if (active) ElectricBlueBright else TextSecondary,
                 maxLines = 1
             )
         }
@@ -867,7 +914,7 @@ private fun EqualizerBottomSheetContent(
                 color = TextPrimary
             )
             TextButton(onClick = onClose) {
-                Text("Done", color = ElectricBlue)
+                Text("Done", color = ElectricBlueBright)
             }
         }
 
@@ -989,9 +1036,9 @@ private fun TrimCutBottomSheetContent(
                 onClick = onUndo,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = ElectricBlue)
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = ElectricBlueBright)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Undo Last Trim / Cut", color = ElectricBlue)
+                Text("Undo Last Trim / Cut", color = ElectricBlueBright)
             }
         }
 
@@ -1024,7 +1071,7 @@ private fun FadeBottomSheetContent(
                 color = TextPrimary
             )
             TextButton(onClick = onClose) {
-                Text("Done", color = ElectricBlue)
+                Text("Done", color = ElectricBlueBright)
             }
         }
 
@@ -1034,7 +1081,7 @@ private fun FadeBottomSheetContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Fade In", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                Text("%.1f s".format(fadeInSec), style = MaterialTheme.typography.labelMedium, color = ElectricBlue)
+                Text("%.1f s".format(fadeInSec), style = MaterialTheme.typography.labelMedium, color = ElectricBlueBright)
             }
             Slider(
                 value = fadeInSec,
@@ -1057,7 +1104,7 @@ private fun FadeBottomSheetContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Fade Out", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                Text("%.1f s".format(fadeOutSec), style = MaterialTheme.typography.labelMedium, color = ElectricBlue)
+                Text("%.1f s".format(fadeOutSec), style = MaterialTheme.typography.labelMedium, color = ElectricBlueBright)
             }
             Slider(
                 value = fadeOutSec,

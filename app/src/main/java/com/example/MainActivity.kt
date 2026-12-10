@@ -149,7 +149,7 @@ fun AudioStudioRoot(
                 onSearchQueryChange = viewModel::updateSearchQuery,
                 onRescanLibrary = viewModel::refreshLibrary,
                 onPlayTrack = { track ->
-                    viewModel.selectTrack(track, autoPlay = true, expandEditor = false)
+                    viewModel.selectTrack(track, autoPlay = true, expandEditor = true)
                 },
                 onEditTrack = { track ->
                     viewModel.selectTrack(track, autoPlay = true, expandEditor = true)
